@@ -13,9 +13,9 @@ use serde::{Deserialize, Serialize};
 /// itself (no `setuid`, no `sudo`, no capability changes).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AccessPolicy {
-    /// Allow reading root-only files when the process happens to be running as
-    /// root. When false, files without a world-read bit are reported as
-    /// `permission_denied` even for root, keeping normal-mode semantics.
+    /// Allow reading root-only files (when the OS permits it). When false,
+    /// files without a world-read bit are reported as `permission_denied`
+    /// regardless of the uid, keeping deterministic normal-mode semantics.
     pub allow_elevated_readonly: bool,
     /// Allow a small allow-list of read-only external tools as fallback
     /// providers (`lspci`, `iw`, `smartctl`, ...). Disabled by default.

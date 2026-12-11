@@ -101,7 +101,7 @@ fn elevated_mode_reads_the_same_files() {
 fn capabilities_report_permission_state() {
     let f = build_restricted();
     let caps = f.engine_normal().capabilities();
-    assert!(caps.elevated); // tests run as root in the sandbox
+    assert_eq!(caps.elevated, amo_hardware::syscall::effective_uid() == 0);
     assert!(!caps.elevated_reads_allowed);
     assert!(caps.has("proc.cpuinfo"));
     // Root-only files are reported as permission denied under normal mode.

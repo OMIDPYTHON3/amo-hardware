@@ -177,7 +177,7 @@ pub fn read_smart(device: &Path) -> io::Result<NvmeSmart> {
         if fd < 0 {
             return Err(io::Error::last_os_error());
         }
-        let rc = libc::ioctl(fd, NVME_IOCTL_ADMIN_CMD, &mut cmd);
+        let rc = libc::ioctl(fd, NVME_IOCTL_ADMIN_CMD as _, &mut cmd);
         let err = io::Error::last_os_error();
         libc::close(fd);
         if rc != 0 {

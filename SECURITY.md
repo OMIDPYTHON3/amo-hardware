@@ -41,7 +41,7 @@ fixtures) and then rejects `std::fs::write`, `File::create`, `OpenOptions`,
 
 | Mode | Behaviour |
 |---|---|
-| Normal (default) | Kernel interfaces that a regular user can read. When the process happens to be root, files without a world-read bit are still reported as `permission_denied`. |
+| Normal (default) | World-readable kernel interfaces. Files without a world-read bit are reported as `permission_denied`, regardless of the uid (root or owner included). |
 | Elevated read-only (opt-in) | Additionally reads root-only kernel files (`/sys/firmware/dmi/tables/DMI`, `/dev/nvme*`, RAPL constraints). No writes, no command execution change. |
 
 Root-only interfaces are reported through the metric availability model:

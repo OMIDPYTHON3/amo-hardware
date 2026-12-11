@@ -131,10 +131,13 @@ impl ReadOnlyRoot {
 
     /// Enforce the access policy for a read.
     ///
-    /// When running as root in normal mode, files that are not world-readable
-    /// are treated as permission denied instead of silently using root powers.
+    /// Normal mode means "world-readable kernel interfaces", regardless of
+    /// the uid: a root-only file is reported as permission denied even for
+    /// root (or for its owner) unless elevated read-only access is enabled.
+    /// This keeps the policy deterministic and prevents silently using
+    /// privileges.
     fn check_read(&self, path: &Path) -> io::Result<()> {
-        if self.access.allow_elevated_readonly || !self.is_root() {
+        if self.access.allow_elevated_readonly {
             return Ok(());
         }
         let meta = std::fs::metadata(path)?;
