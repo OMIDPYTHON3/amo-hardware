@@ -37,25 +37,18 @@ pub fn collect_inventory(ctx: &Ctx) -> CpuInventory {
     let vendor = vendor_from(vendor_id.as_deref(), implementer);
     let architecture = CpuInventory::architecture();
 
-    let part_name = match (implementer, part) {
-        (Some(i), Some(p)) => crate::vendor::arm::part_name(i, p),
+    // Data-driven, not host-architecture driven: ARM core ids are the most
+    // specific name when present, otherwise use the kernel's model string.
+    let arm_model = match (implementer, part) {
+        (Some(i), Some(p)) => crate::vendor::arm::part_name(i, p).map(|name| {
+            let imp = crate::vendor::arm::implementer_name(i).unwrap_or("ARM");
+            format!("{imp} {name}")
+        }),
         _ => None,
     };
-    let model = if cfg!(target_arch = "x86_64") {
-        field(first, "model name")
-            .map(str::to_string)
-            .or_else(|| part_name.map(str::to_string))
-    } else {
-        part_name
-            .map(|p| {
-                let imp = implementer
-                    .and_then(crate::vendor::arm::implementer_name)
-                    .unwrap_or("ARM");
-                format!("{imp} {p}")
-            })
-            .or_else(|| field(first, "model name").map(str::to_string))
-            .or_else(|| field(first, "Hardware").map(str::to_string))
-    };
+    let model = arm_model
+        .or_else(|| field(first, "model name").map(str::to_string))
+        .or_else(|| field(first, "Hardware").map(str::to_string));
 
     let cpu_ids = read_cpu_ids(ctx, &blocks);
     let logical_threads = (!cpu_ids.is_empty()).then_some(cpu_ids.len() as u32);
