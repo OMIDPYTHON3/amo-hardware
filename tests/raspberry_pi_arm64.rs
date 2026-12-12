@@ -258,11 +258,6 @@ fn raspberry_pi_discovery() {
         inventory.motherboard.displays[0].manufacturer.as_deref(),
         Some("Dell")
     );
-
-    // JSON roundtrip
-    let json = serde_json::to_string(&inventory).unwrap();
-    let back: amo_hardware::models::inventory::Inventory = serde_json::from_str(&json).unwrap();
-    assert_eq!(inventory, back);
 }
 
 #[test]

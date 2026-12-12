@@ -42,16 +42,24 @@ fn main() -> amo_hardware::Result<()> {
 }
 ```
 
-JSON:
+The data stays in native Rust structures – no serialization step:
 
 ```rust
 use amo_hardware::HardwareEngine;
 
 fn main() -> amo_hardware::Result<()> {
     let engine = HardwareEngine::new();
-    let json = engine.inventory_json()?;   // amo-hardware/inventory/v1
-    let live = engine.snapshot_json()?;    // amo-hardware/snapshot/v1
-    println!("{json}\n{live}");
+    let inventory = engine.discover()?;
+
+    println!("{} CPU cores", inventory.cpu.physical_cores.unwrap_or(0));
+    for gpu in &inventory.gpus {
+        println!("{} {:?}", gpu.vendor.as_str(), gpu.vram_total.value);
+    }
+    for chip in &inventory.sensors.hwmon {
+        for sensor in &chip.sensors {
+            println!("{} {} {:?}", sensor.id, sensor.label.clone().unwrap_or_default(), sensor.kind);
+        }
+    }
     Ok(())
 }
 ```
@@ -75,17 +83,18 @@ fn main() -> amo_hardware::Result<()> {
 
 ## CLI
 
-A thin JSON front-end ships as `amo-hardware`:
+A thin text front-end ships as `amo-hardware`:
 
 ```text
-amo-hardware inventory        # static inventory (pretty JSON)
-amo-hardware snapshot         # one telemetry snapshot
+amo-hardware inventory        # static inventory report
+amo-hardware snapshot         # one telemetry report
 amo-hardware capabilities     # kernel interfaces & backends
 amo-hardware monitor --interval 2
 ```
 
 Flags: `--elevated-readonly` (read root-only kernel files, still read-only),
-`--external-tools` (allow-listed read-only tools), `--compact`.
+`--external-tools` (allow-listed read-only tools), `--verbose` (dump the native
+Rust structures with `Debug`).
 
 ## Feature flags
 
@@ -111,7 +120,7 @@ libraries.
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) – how the engine is built
 - [HARDWARE_SUPPORT.md](HARDWARE_SUPPORT.md) – honest capability matrix
-- [API.md](API.md) – public API and JSON schema
+- [API.md](API.md) – public native Rust API
 - [SECURITY.md](SECURITY.md) – read-only guarantees and threat model
 - [CONTRIBUTING.md](CONTRIBUTING.md) – development workflow
 

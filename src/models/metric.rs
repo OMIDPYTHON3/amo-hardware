@@ -6,12 +6,10 @@
 //! this" from "not permitted" from "temporarily unavailable".
 
 use crate::util::time::Timestamp;
-use serde::{Deserialize, Serialize};
 use std::fmt;
 
 /// Physical unit of a metric.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Unit {
     /// Dimensionless value.
     None,
@@ -57,9 +55,40 @@ pub enum Unit {
     State,
 }
 
+impl Unit {
+    /// Short human readable symbol (empty for dimensionless units).
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Unit::None | Unit::State | Unit::Count | Unit::Ratio => "",
+            Unit::Percent => "%",
+            Unit::Bytes => "B",
+            Unit::BytesPerSecond => "B/s",
+            Unit::MegabitsPerSecond => "Mbit/s",
+            Unit::Hertz => "Hz",
+            Unit::Megahertz => "MHz",
+            Unit::Watts => "W",
+            Unit::Volts => "V",
+            Unit::Amperes => "A",
+            Unit::Celsius => "°C",
+            Unit::Rpm => "RPM",
+            Unit::Seconds => "s",
+            Unit::Milliseconds => "ms",
+            Unit::Joules => "J",
+            Unit::WattHours => "Wh",
+            Unit::AmpereHours => "Ah",
+            Unit::DecibelMilliwatt => "dBm",
+        }
+    }
+}
+
+impl fmt::Display for Unit {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
 /// Whether a metric could be obtained.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Availability {
     /// The value is present and was read successfully.
     Supported,
@@ -83,7 +112,7 @@ impl Availability {
         matches!(self, Availability::Supported)
     }
 
-    /// Short stable label used in JSON and logs.
+    /// Short stable label used in reports and logs.
     pub fn as_str(self) -> &'static str {
         match self {
             Availability::Supported => "supported",
@@ -98,8 +127,7 @@ impl Availability {
 }
 
 /// Permission requirement of a metric source.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Permission {
     /// World-readable, no special privileges.
     None,
@@ -110,8 +138,7 @@ pub enum Permission {
 }
 
 /// Semantics of the measurement.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum MeasurementType {
     /// A point-in-time value.
     Gauge,
@@ -130,8 +157,7 @@ pub enum MeasurementType {
 }
 
 /// Where a value came from.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SourceKind {
     /// Linux sysfs.
     Sysfs,
@@ -162,15 +188,13 @@ pub enum SourceKind {
 }
 
 /// Fully qualified origin of a value.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Source {
     /// Interface family.
     pub kind: SourceKind,
     /// File, device or tool that provided the value.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub path: Option<String>,
     /// Extra detail (tool arguments, NVML field, ...).
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub detail: Option<String>,
 }
 
@@ -296,7 +320,7 @@ impl fmt::Display for Source {
 }
 
 /// A metric with provenance and availability information.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Metric<T> {
     /// The measured value, present only when `availability == supported`.
     pub value: Option<T>,
@@ -305,7 +329,6 @@ pub struct Metric<T> {
     /// Where the value came from.
     pub source: Source,
     /// When the value was sampled.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub timestamp: Option<Timestamp>,
     /// Availability status.
     pub availability: Availability,
@@ -314,7 +337,6 @@ pub struct Metric<T> {
     /// Measurement semantics.
     pub measurement: MeasurementType,
     /// Human readable error detail, when any.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
 }
 
@@ -474,7 +496,7 @@ impl<T> Metric<T> {
         }
     }
 
-    /// Convert a numeric metric to `f64` (for uniform JSON reports).
+    /// Convert a numeric metric to `f64` (for uniform numeric reports).
     pub fn as_f64(self) -> Metric<f64>
     where
         T: Into<f64>,
@@ -524,21 +546,6 @@ mod tests {
         let e = io::Error::from(io::ErrorKind::NotFound);
         let m = Metric::<u64>::from_io_error(&e, Unit::Bytes, Source::sysfs("/sys/x"));
         assert_eq!(m.availability, Availability::Unsupported);
-    }
-
-    #[test]
-    fn roundtrip_json() {
-        let m = Metric::supported(
-            37.5f64,
-            Unit::Celsius,
-            Source::sysfs("/sys/hwmon/temp1_input"),
-        )
-        .at(Timestamp::from_unix_ms(1_700_000_000_000));
-        let json = serde_json::to_string(&m).unwrap();
-        let back: Metric<f64> = serde_json::from_str(&json).unwrap();
-        assert_eq!(m, back);
-        assert!(json.contains("\"unit\":\"celsius\""));
-        assert!(json.contains("\"availability\":\"supported\""));
     }
 
     #[test]

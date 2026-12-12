@@ -13,13 +13,9 @@ use crate::models::sensors::SensorInventory;
 use crate::models::storage::StorageInventory;
 use crate::models::system::SystemInfo;
 use crate::util::time::Timestamp;
-use serde::{Deserialize, Serialize};
-
-/// Schema identifier of the inventory document.
-pub const INVENTORY_SCHEMA: &str = "amo-hardware/inventory/v1";
 
 /// A non-fatal backend error.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct BackendError {
     /// Backend / collector id.
     pub backend: String,
@@ -49,10 +45,8 @@ impl BackendError {
 }
 
 /// Complete static hardware inventory.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Inventory {
-    /// Schema version.
-    pub schema_version: String,
     /// Generation time.
     pub generated_at: Timestamp,
     /// System / OS information.
@@ -76,9 +70,7 @@ pub struct Inventory {
     /// Available interfaces and backends.
     pub capabilities: Capabilities,
     /// Plugin records.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub plugins: Vec<PluginRecord>,
     /// Non-fatal errors.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub errors: Vec<BackendError>,
 }

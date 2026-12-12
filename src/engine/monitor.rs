@@ -136,7 +136,7 @@ mod tests {
         let first = monitor
             .recv_timeout(Duration::from_secs(10))
             .expect("first snapshot");
-        assert!(!first.schema_version.is_empty());
+        assert!(first.captured_at.unix_ms > 0);
         let second = monitor
             .recv_timeout(Duration::from_secs(10))
             .expect("second snapshot");

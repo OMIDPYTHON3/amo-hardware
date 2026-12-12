@@ -5,12 +5,11 @@ use crate::access::AccessPolicy;
 use crate::exec::{ExternalTools, Tool};
 use crate::fs::ReadOnlyRoot;
 use crate::models::system::InterfaceStatus;
-use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 /// Capability of one backend or collector.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct BackendCapability {
     /// Backend id (`cpu.proc`, `gpu.nvml`, ...).
     pub id: String,
@@ -25,7 +24,7 @@ pub struct BackendCapability {
 }
 
 /// Capability of a GPU vendor backend.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct GpuVendorCapability {
     /// Vendor (`nvidia`, `amd`, ...).
     pub vendor: String,
@@ -36,7 +35,7 @@ pub struct GpuVendorCapability {
 }
 
 /// Capability of an external tool.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct ExternalToolCapability {
     /// Tool name.
     pub tool: String,
@@ -47,7 +46,7 @@ pub struct ExternalToolCapability {
 }
 
 /// Complete capability report.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Capabilities {
     /// Kernel interface availability by dotted name.
     pub interfaces: BTreeMap<String, InterfaceStatus>,

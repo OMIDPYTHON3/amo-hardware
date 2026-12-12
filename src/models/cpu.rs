@@ -1,10 +1,9 @@
 //! CPU inventory and telemetry models.
 
 use crate::models::metric::{Metric, Unit};
-use serde::{Deserialize, Serialize};
 
 /// One cache level reported by the kernel.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct CpuCache {
     /// Cache level (1 = L1, ...).
     pub level: u32,
@@ -23,7 +22,7 @@ pub struct CpuCache {
 }
 
 /// Static information about one logical CPU.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct CpuCore {
     /// Logical CPU id.
     pub id: u32,
@@ -46,7 +45,7 @@ pub struct CpuCore {
 }
 
 /// NUMA node information.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct NumaNode {
     /// Node id.
     pub id: u32,
@@ -61,7 +60,7 @@ pub struct NumaNode {
 }
 
 /// Static CPU inventory.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct CpuInventory {
     /// Vendor name (`Intel`, `AMD`, `ARM`, `Qualcomm`, ...).
     pub vendor: Option<String>,
@@ -116,7 +115,7 @@ pub struct CpuInventory {
 }
 
 /// Live per-core telemetry.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct CoreTelemetry {
     /// Logical CPU id.
     pub id: u32,
@@ -135,7 +134,7 @@ pub struct CoreTelemetry {
 }
 
 /// Throttling / performance-state information.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct ThrottlingInfo {
     /// Thermal throttle event count (since boot).
     pub thermal_events: Metric<u64>,
@@ -156,7 +155,7 @@ pub struct ThrottlingInfo {
 }
 
 /// Live CPU telemetry.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct CpuTelemetry {
     /// Aggregate utilization.
     pub usage: Metric<f64>,

@@ -1,10 +1,9 @@
 //! Motherboard, firmware, PCI/USB topology, displays and audio models.
 
 use crate::models::ids::PciId;
-use serde::{Deserialize, Serialize};
 
 /// DMI / SMBIOS strings exposed through `/sys/class/dmi/id`.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct DmiInfo {
     /// BIOS vendor.
     pub bios_vendor: Option<String>,
@@ -43,7 +42,7 @@ pub struct DmiInfo {
 }
 
 /// Processor entry from the raw SMBIOS table.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct SmbiosProcessor {
     /// Socket designation.
     pub socket: Option<String>,
@@ -62,7 +61,7 @@ pub struct SmbiosProcessor {
 }
 
 /// Memory device entry from the raw SMBIOS table.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct SmbiosMemoryDevice {
     /// Locator.
     pub locator: Option<String>,
@@ -91,7 +90,7 @@ pub struct SmbiosMemoryDevice {
 }
 
 /// Cache entry from the raw SMBIOS table.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct SmbiosCache {
     /// Socket/designation.
     pub designation: Option<String>,
@@ -106,7 +105,7 @@ pub struct SmbiosCache {
 }
 
 /// Parsed SMBIOS information.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct SmbiosInfo {
     /// SMBIOS version (`3.4`).
     pub version: Option<String>,
@@ -133,7 +132,7 @@ pub struct SmbiosInfo {
 }
 
 /// Chipset identification (host bridge).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct ChipsetInfo {
     /// Vendor name.
     pub vendor: Option<String>,
@@ -146,7 +145,7 @@ pub struct ChipsetInfo {
 }
 
 /// One PCI device.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct PciDevice {
     /// Address (`0000:00:1f.3`).
     pub address: String,
@@ -177,7 +176,7 @@ pub struct PciDevice {
 }
 
 /// One USB device.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct UsbDevice {
     /// Bus number.
     pub bus: Option<u32>,
@@ -210,7 +209,7 @@ pub struct UsbDevice {
 }
 
 /// A connected display (EDID).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct DisplayInfo {
     /// DRM connector (`card0-HDMI-A-1`).
     pub connector: String,
@@ -239,7 +238,7 @@ pub struct DisplayInfo {
 }
 
 /// Audio device.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct AudioDevice {
     /// Card id (`card0`).
     pub card: String,
@@ -254,7 +253,7 @@ pub struct AudioDevice {
 }
 
 /// Motherboard / hardware inventory.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct MotherboardInventory {
     /// DMI strings.
     pub dmi: Option<DmiInfo>,

@@ -6,14 +6,12 @@
 //! engine never constructs a command from untrusted strings.
 
 use crate::error::{Error, Result};
-use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 /// Allow-listed external tools.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Tool {
     /// `lspci` PCI listing fallback.
     Lspci,
@@ -75,8 +73,7 @@ impl Tool {
                 _ => false,
             },
             Tool::Smartctl => match args {
-                [cmd, dev] if matches!(*cmd, "-a" | "-H" | "-i" | "-A" | "-j") => safe_dev(dev),
-                ["-j", cmd, dev] if matches!(*cmd, "-a" | "-H" | "-i" | "-A") => safe_dev(dev),
+                [cmd, dev] if matches!(*cmd, "-a" | "-H" | "-i" | "-A" | "-x") => safe_dev(dev),
                 _ => false,
             },
             Tool::Nvme => match args {

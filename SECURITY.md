@@ -55,7 +55,7 @@ Allowed tools and argument shapes:
 |---|---|
 | `lspci` | none, `-nn`, `-nnk`, `-Dnn`, `-Dnnk`, `-mmnn` |
 | `iw` | `dev`, `dev <iface> link` |
-| `smartctl` | `-a/-H/-i/-A/-j` on a `/dev/...` node, optionally `-j` first |
+| `smartctl` | `-a/-H/-i/-A/-x` on a `/dev/...` node (text output only) |
 | `nvme` | `list`, `smart-log/id-ctrl/id-ns <dev>` |
 | `ethtool` | `-i/-S <iface>`, `<iface>` |
 | `vcgencmd` | `measure_temp`, `get_throttled`, `measure_volts`, `measure_clock arm/core/v3d/h264` |

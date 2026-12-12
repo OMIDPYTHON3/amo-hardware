@@ -3,7 +3,7 @@
 //! The engine is designed so that a failing hardware backend never aborts a
 //! whole scan: most collectors record per-metric availability instead of
 //! returning an error. These types cover the failures that are truly fatal to
-//! an operation (bad configuration, serialization, plugin failure, ...).
+//! an operation (bad configuration, plugin failure, ...).
 
 use std::path::PathBuf;
 
@@ -41,10 +41,6 @@ pub enum Error {
         /// Failure detail.
         reason: String,
     },
-
-    /// JSON (de)serialization failed.
-    #[error("serialization error: {0}")]
-    Serialization(#[from] serde_json::Error),
 
     /// A plugin returned an error.
     #[error("plugin `{plugin}` failed: {message}")]

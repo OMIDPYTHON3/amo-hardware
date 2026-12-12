@@ -2,10 +2,9 @@
 
 use crate::models::ids::StorageKind;
 use crate::models::metric::{Metric, Source};
-use serde::{Deserialize, Serialize};
 
 /// NVMe controller information.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct NvmeController {
     /// Controller name (`nvme0`).
     pub name: String,
@@ -30,7 +29,7 @@ pub struct NvmeController {
 }
 
 /// SMART / health data, read-only.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct SmartHealth {
     /// Overall availability of SMART data.
     pub available: bool,
@@ -86,7 +85,7 @@ impl SmartHealth {
 }
 
 /// Static information about a block device.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct StorageDevice {
     /// Kernel name (`sda`, `nvme0n1`, `mmcblk0`).
     pub name: String,
@@ -127,7 +126,7 @@ pub struct StorageDevice {
 }
 
 /// Space usage of a mounted filesystem.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct MountUsage {
     /// Backing device (`/dev/nvme0n1p2`, ...).
     pub device: Option<String>,
@@ -144,7 +143,7 @@ pub struct MountUsage {
 }
 
 /// Storage inventory.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct StorageInventory {
     /// Block devices.
     pub devices: Vec<StorageDevice>,
@@ -153,7 +152,7 @@ pub struct StorageInventory {
 }
 
 /// Live storage telemetry.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct StorageTelemetry {
     /// Device name.
     pub name: String,

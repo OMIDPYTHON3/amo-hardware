@@ -2,10 +2,9 @@
 
 use crate::models::ids::{GpuVendor, PciId};
 use crate::models::metric::{Availability, Metric, Source};
-use serde::{Deserialize, Serialize};
 
 /// PCIe link information.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct PcieInfo {
     /// Current link generation.
     pub generation: Metric<u64>,
@@ -20,7 +19,7 @@ pub struct PcieInfo {
 }
 
 /// Static GPU information.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct GpuDevice {
     /// Stable identifier (`pci:0000:01:00.0`, `nvml:0`, `dt:gpu`).
     pub id: String,
@@ -67,7 +66,7 @@ pub struct GpuDevice {
 }
 
 /// Live GPU telemetry.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct GpuTelemetry {
     /// Device id matching [`GpuDevice::id`].
     pub id: String,

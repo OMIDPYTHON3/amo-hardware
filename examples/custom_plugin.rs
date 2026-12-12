@@ -50,6 +50,23 @@ fn main() -> amo_hardware::Result<()> {
         .plugin(Arc::new(KernelReleasePlugin))
         .build();
     let inventory = engine.discover()?;
-    println!("{}", serde_json::to_string_pretty(&inventory.plugins)?);
+    for record in &inventory.plugins {
+        println!(
+            "plugin {} v{} [{}] {}",
+            record.plugin, record.version, record.category, record.name
+        );
+        for (key, value) in &record.attributes {
+            println!("  {key} = {value}");
+        }
+        for metric in &record.metrics {
+            println!(
+                "  {} = {:?} {} ({})",
+                metric.name,
+                metric.metric.value,
+                metric.metric.unit.as_str(),
+                metric.metric.availability.as_str()
+            );
+        }
+    }
     Ok(())
 }

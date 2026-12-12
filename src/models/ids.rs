@@ -1,11 +1,10 @@
 //! Hardware identifiers: PCI addresses, PCI/USB IDs and vendor enums.
 
-use serde::{Deserialize, Serialize};
 use std::fmt;
 use std::str::FromStr;
 
 /// A PCI bus address (`domain:bus:device.function`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct PciAddress {
     /// PCI domain (usually 0).
     pub domain: u16,
@@ -55,17 +54,15 @@ impl FromStr for PciAddress {
 }
 
 /// A PCI vendor / device / subsystem tuple.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct PciId {
     /// Vendor id (e.g. `0x10de`).
     pub vendor: u16,
     /// Device id.
     pub device: u16,
     /// Subsystem vendor id, when known.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub subsystem_vendor: Option<u16>,
     /// Subsystem device id, when known.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub subsystem_device: Option<u16>,
 }
 
@@ -77,7 +74,7 @@ impl PciId {
 }
 
 /// A USB vendor / product tuple.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct UsbId {
     /// USB vendor id.
     pub vendor: u16,
@@ -93,8 +90,7 @@ impl UsbId {
 }
 
 /// GPU / SoC vendor classification.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum GpuVendor {
     /// NVIDIA.
     Nvidia,
@@ -164,8 +160,7 @@ impl GpuVendor {
 }
 
 /// Storage device class.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum StorageKind {
     /// Rotational hard disk.
     Hdd,

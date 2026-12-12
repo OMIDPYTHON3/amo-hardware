@@ -1,5 +1,5 @@
 //! Public engine API: builder, inventory caching, plugins, per-category
-//! collectors and JSON helpers.
+//! collectors and native documents.
 
 mod common;
 
@@ -154,38 +154,32 @@ fn per_category_collectors_work_independently() {
 }
 
 #[test]
-fn json_helpers_produce_versioned_documents() {
+fn documents_are_native_rust_types() {
     let f = base_fixture();
     let engine = f.engine();
-    let inventory: serde_json::Value =
-        serde_json::from_str(&engine.inventory_json().unwrap()).unwrap();
-    assert_eq!(inventory["schema_version"], "amo-hardware/inventory/v1");
-    for key in [
-        "system",
-        "cpu",
-        "gpus",
-        "memory",
-        "storage",
-        "network",
-        "motherboard",
-        "sensors",
-        "power",
-        "capabilities",
-    ] {
-        assert!(inventory.get(key).is_some(), "missing category {key}");
-    }
-    let snapshot: serde_json::Value =
-        serde_json::from_str(&engine.snapshot_json().unwrap()).unwrap();
-    assert_eq!(snapshot["schema_version"], "amo-hardware/snapshot/v1");
-    assert!(snapshot.get("cpu").is_some());
-    let caps: serde_json::Value =
-        serde_json::from_str(&engine.capabilities_json().unwrap()).unwrap();
-    assert!(caps.get("interfaces").is_some());
 
-    // Individual categories serialize independently.
-    let cpu = engine.discover().unwrap().cpu;
-    let json = serde_json::to_string(&cpu).unwrap();
-    assert!(json.contains("logical_threads"));
+    // The whole inventory is a strongly typed Rust value; categories are
+    // plain fields and can be passed around by reference.
+    let inventory: amo_hardware::models::inventory::Inventory = engine.discover().unwrap();
+    let cpu: &amo_hardware::models::cpu::CpuInventory = &inventory.cpu;
+    assert_eq!(cpu.logical_threads, Some(1));
+    let memory: &amo_hardware::models::memory::MemoryInventory = &inventory.memory;
+    assert!(memory.total.value.unwrap() > 0);
+    let sensors: &amo_hardware::models::sensors::SensorInventory = &inventory.sensors;
+    assert!(!sensors.hwmon.is_empty());
+
+    // Live telemetry is a separate native document.
+    let snapshot: amo_hardware::models::telemetry::Snapshot = engine.collect().unwrap();
+    let mem: &amo_hardware::models::memory::MemoryTelemetry = &snapshot.memory;
+    assert!(mem.total.value.unwrap() > 0);
+
+    // Capabilities are returned directly too.
+    let caps: amo_hardware::capabilities::Capabilities = engine.capabilities();
+    assert!(!caps.interfaces.is_empty());
+
+    // Native traits only: Clone/PartialEq, no text conversion.
+    assert_eq!(inventory.clone(), inventory);
+    assert_eq!(snapshot.clone(), snapshot);
 }
 
 #[test]
@@ -204,4 +198,40 @@ fn capabilities_include_backends_after_discovery() {
 fn external_tools_stay_disabled_by_default() {
     let engine = HardwareEngine::new();
     assert!(!engine.config().external_tools.is_enabled());
+}
+
+#[test]
+fn no_serialization_dependencies() {
+    let manifest = std::fs::read_to_string("Cargo.toml").unwrap();
+    assert!(
+        !manifest.contains("serde"),
+        "Cargo.toml must not depend on serde"
+    );
+    assert!(
+        !manifest.contains("json"),
+        "Cargo.toml must not depend on JSON crates"
+    );
+
+    fn rust_files(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+        for entry in std::fs::read_dir(dir).unwrap().flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                rust_files(&path, out);
+            } else if path.extension().and_then(|e| e.to_str()) == Some("rs") {
+                out.push(path);
+            }
+        }
+    }
+    let mut files = Vec::new();
+    rust_files(std::path::Path::new("src"), &mut files);
+    for file in files {
+        let source = std::fs::read_to_string(&file).unwrap();
+        for needle in ["serde", "serde_json", "to_json", "from_json"] {
+            assert!(
+                !source.contains(needle),
+                "{} still references {needle}",
+                file.display()
+            );
+        }
+    }
 }

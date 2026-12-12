@@ -138,8 +138,8 @@ pub fn be_u32(bytes: &[u8]) -> Option<u32> {
     Some(u32::from_be_bytes(b))
 }
 
-/// Format bytes in a human-readable form (documentation/logs only; JSON keeps
-/// raw byte counts).
+/// Format bytes in a human-readable form (documentation/logs only; the data
+/// model keeps raw byte counts).
 pub fn human_bytes(bytes: u64) -> String {
     const UNITS: [&str; 6] = ["B", "KiB", "MiB", "GiB", "TiB", "PiB"];
     let mut value = bytes as f64;

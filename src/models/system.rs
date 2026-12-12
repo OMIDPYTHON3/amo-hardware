@@ -2,10 +2,9 @@
 //! virtualization and platform identification.
 
 use crate::models::metric::{Metric, Unit};
-use serde::{Deserialize, Serialize};
 
 /// Static system information.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct SystemInfo {
     /// Distribution name (`NAME` from os-release).
     pub os_name: Option<String>,
@@ -52,8 +51,7 @@ pub struct SystemInfo {
 }
 
 /// Classification of a kernel interface for capability reporting.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case", tag = "status", content = "detail")]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum InterfaceStatus {
     /// Readable.
     Available,
@@ -73,7 +71,7 @@ impl InterfaceStatus {
 }
 
 /// Telemetry for the system itself (boot/uptime/load).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct SystemTelemetry {
     /// Seconds since boot.
     pub uptime: Metric<f64>,

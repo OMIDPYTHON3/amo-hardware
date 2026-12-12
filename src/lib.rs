@@ -45,7 +45,6 @@ pub mod gpu;
 pub mod models;
 pub mod nvme;
 pub mod plugins;
-pub mod serialization;
 pub mod smbios;
 pub mod syscall;
 pub mod util;
@@ -53,6 +52,3 @@ pub mod vendor;
 
 pub use engine::{HardwareEngine, HardwareEngineBuilder};
 pub use error::{Error, Result};
-
-/// Schema family version of all JSON documents.
-pub const SCHEMA_VERSION: &str = serialization::SCHEMA_VERSION;

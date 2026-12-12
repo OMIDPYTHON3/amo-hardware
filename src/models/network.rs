@@ -2,11 +2,9 @@
 
 use crate::models::ids::{PciId, UsbId};
 use crate::models::metric::Metric;
-use serde::{Deserialize, Serialize};
 
 /// Interface class.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum NetworkKind {
     /// Wired Ethernet.
     Ethernet,
@@ -23,7 +21,7 @@ pub enum NetworkKind {
 }
 
 /// One network interface.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct NetworkInterface {
     /// Interface name.
     pub name: String,
@@ -58,7 +56,7 @@ pub struct NetworkInterface {
 }
 
 /// Wi-Fi specific information.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct WifiInterface {
     /// Interface name.
     pub name: String,
@@ -75,7 +73,7 @@ pub struct WifiInterface {
 }
 
 /// Bluetooth controller.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct BluetoothController {
     /// HCI name (`hci0`).
     pub name: String,
@@ -94,7 +92,7 @@ pub struct BluetoothController {
 }
 
 /// Network inventory.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct NetworkInventory {
     /// Interfaces.
     pub interfaces: Vec<NetworkInterface>,
@@ -105,7 +103,7 @@ pub struct NetworkInventory {
 }
 
 /// Live network telemetry.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct NetworkTelemetry {
     /// Interface name.
     pub name: String,

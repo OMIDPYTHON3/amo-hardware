@@ -31,7 +31,7 @@ enables them.
    bound loops over directory trees, and tolerate devices disappearing.
 4. **No distribution-specific assumptions.** Use kernel ABIs, not distro
    configuration.
-5. **No UI.** The crate is a library. The only binary is the JSON CLI.
+5. **No UI and no serialization layer.** The crate is a library returning native Rust types. The only binary is a human-readable text CLI.
 
 ## Adding a collector
 

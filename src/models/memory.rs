@@ -1,10 +1,9 @@
 //! Memory inventory and telemetry models.
 
 use crate::models::metric::{Metric, Source};
-use serde::{Deserialize, Serialize};
 
 /// A physical memory module (DIMM / soldered package).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct MemoryModule {
     /// SMBIOS locator (e.g. `DIMM_A1`).
     pub locator: Option<String>,
@@ -35,7 +34,7 @@ pub struct MemoryModule {
 }
 
 /// NUMA memory distribution.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct NumaMemory {
     /// Node id.
     pub node: u32,
@@ -46,7 +45,7 @@ pub struct NumaMemory {
 }
 
 /// Static memory inventory.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct MemoryInventory {
     /// Installed RAM.
     pub total: Metric<u64>,
@@ -65,7 +64,7 @@ pub struct MemoryInventory {
 }
 
 /// Live memory telemetry.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct MemoryTelemetry {
     /// Installed RAM.
     pub total: Metric<u64>,

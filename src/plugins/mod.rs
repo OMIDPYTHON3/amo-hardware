@@ -3,18 +3,17 @@
 //! Plugins are decoupled from the internal collectors: they receive a
 //! [`PluginContext`] exposing only read-only filesystem access and return
 //! generic [`PluginRecord`]s, which are embedded in the inventory/snapshot
-//! JSON. Plugins can add new GPU vendors, CPU architectures, sensors, storage
+//! records. Plugins can add new GPU vendors, CPU architectures, sensors, storage
 //! controllers or vendor telemetry without touching the core.
 
 use crate::fs::ReadOnlyRoot;
 use crate::models::inventory::BackendError;
 use crate::models::plugin::PluginRecord;
 use crate::util::time::Timestamp;
-use serde::{Deserialize, Serialize};
 use std::sync::{Arc, RwLock};
 
 /// Error returned by a plugin.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PluginError {
     /// Human readable message.
     pub message: String,
@@ -38,7 +37,7 @@ impl std::fmt::Display for PluginError {
 impl std::error::Error for PluginError {}
 
 /// What a plugin can contribute.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PluginCapability {
     /// Category (`gpu`, `cpu`, `sensor`, ...).
     pub category: String,

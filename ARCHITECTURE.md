@@ -48,9 +48,9 @@ that orchestrates them, caches static information and streams live samples.
 | Parsing | `smbios`, `edid`, `devicetree`, `util::parsers` | Pure functions turning kernel bytes into structured data |
 | Collectors | `collectors::*` | Category-specific inventory and telemetry |
 | GPU subsystem | `gpu::*` | DRM discovery plus per-vendor backends merged into one device record |
-| Data model | `models::*` | Public serde types: inventory, snapshot, metrics, ids |
+| Data model | `models::*` | Public Rust types: inventory, snapshot, metrics, ids |
 | Engine | `engine` | Configuration, orchestration, caching, monitoring |
-| Extension | `plugins`, `serialization`, `capabilities` | Plugin API, JSON helpers, capability reporting |
+| Extension | `plugins`, `capabilities` | Plugin API, capability reporting |
 
 ## Metric model
 
@@ -70,19 +70,9 @@ error: Option<String>
 ```
 
 This model is the reason unreadable values are never zero: the constructor for
-a failed read leaves `value` as `None` and records why. Serialization keeps the
-distinction visible:
-
-```json
-{
-  "value": null,
-  "unit": "celsius",
-  "source": { "kind": "sysfs", "path": "/sys/class/hwmon/hwmon0/temp1_input" },
-  "availability": "permission_denied",
-  "permission": "elevated",
-  "measurement": "gauge"
-}
-```
+a failed read leaves `value` as `None` and records why. Consumers pattern-match
+on `availability`, so a denied sensor is distinguishable from an absent one
+without any text conversion.
 
 ## Collectors
 
@@ -172,6 +162,6 @@ on internal collector types.
 - Integration tests build mock `/proc`/`/sys` trees in temporary directories
   with realistic permissions and exercise the full engine: x86_64 desktop,
   Raspberry Pi 4 (ARM64), AMD/KFD, Qualcomm/KGSL, ARM Mali, permission-denied
-  scenarios, JSON round-trips, monitoring and read-only guarantees.
+  scenarios, native type access, monitoring and read-only guarantees.
 - Cross-architecture compilation is checked with `cargo check --target` for
   both x86_64 and aarch64.

@@ -1,15 +1,14 @@
 //! Records produced by plugins.
 
 use crate::models::metric::Metric;
-use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 /// A plugin-provided inventory or telemetry record.
 ///
 /// Plugins are intentionally decoupled from the internal collector types: they
 /// produce generic named records with attributes and metrics, which are
-/// embedded verbatim in the inventory/snapshot JSON.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+/// embedded verbatim in the inventory/snapshot records.
+#[derive(Debug, Clone, PartialEq)]
 pub struct PluginRecord {
     /// Plugin name.
     pub plugin: String,
@@ -20,15 +19,13 @@ pub struct PluginRecord {
     /// Record name.
     pub name: String,
     /// Free-form string attributes.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub attributes: BTreeMap<String, String>,
     /// Numeric metrics.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub metrics: Vec<PluginMetric>,
 }
 
 /// A named metric inside a plugin record.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct PluginMetric {
     /// Metric name.
     pub name: String,

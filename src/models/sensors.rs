@@ -1,11 +1,9 @@
 //! Sensor (hwmon / thermal zone) models.
 
 use crate::models::metric::{Metric, Unit};
-use serde::{Deserialize, Serialize};
 
 /// Sensor category.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SensorKind {
     /// Temperature.
     Temperature,
@@ -45,8 +43,7 @@ impl SensorKind {
 }
 
 /// Hardware role of an hwmon chip, when identifiable.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SensorCategory {
     /// CPU.
     Cpu,
@@ -65,7 +62,7 @@ pub enum SensorCategory {
 }
 
 /// One sensor exposed by an hwmon chip.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct SensorDescriptor {
     /// Stable id (`hwmon0/temp1`).
     pub id: String,
@@ -90,7 +87,7 @@ pub struct SensorDescriptor {
 }
 
 /// An hwmon chip.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct HwmonChip {
     /// Index (`hwmon0` -> 0).
     pub index: u32,
@@ -107,7 +104,7 @@ pub struct HwmonChip {
 }
 
 /// A thermal zone trip point.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct TripPoint {
     /// Trip index.
     pub index: u32,
@@ -118,7 +115,7 @@ pub struct TripPoint {
 }
 
 /// A kernel thermal zone.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct ThermalZone {
     /// Zone index.
     pub index: u32,
@@ -135,7 +132,7 @@ pub struct ThermalZone {
 }
 
 /// Sensor inventory.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct SensorInventory {
     /// hwmon chips.
     pub hwmon: Vec<HwmonChip>,
@@ -144,7 +141,7 @@ pub struct SensorInventory {
 }
 
 /// One live sensor reading.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct SensorReading {
     /// Descriptor id.
     pub id: String,

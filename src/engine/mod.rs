@@ -200,7 +200,6 @@ impl EngineInner {
         drop(plugins);
 
         Inventory {
-            schema_version: crate::models::inventory::INVENTORY_SCHEMA.to_string(),
             generated_at: timestamp,
             system,
             cpu,
@@ -259,7 +258,6 @@ impl EngineInner {
         drop(plugins);
         errors.sort_by(|a, b| a.backend.cmp(&b.backend));
         Snapshot {
-            schema_version: crate::models::telemetry::SNAPSHOT_SCHEMA.to_string(),
             captured_at: timestamp,
             system,
             cpu,
@@ -569,21 +567,6 @@ impl HardwareEngine {
         registry.names()
     }
 
-    /// Serialize the inventory to JSON.
-    pub fn inventory_json(&self) -> crate::Result<String> {
-        crate::serialization::to_json(&self.discover()?)
-    }
-
-    /// Serialize a snapshot to JSON.
-    pub fn snapshot_json(&self) -> crate::Result<String> {
-        crate::serialization::to_json(&self.collect()?)
-    }
-
-    /// Serialize capabilities to JSON.
-    pub fn capabilities_json(&self) -> crate::Result<String> {
-        crate::serialization::to_json(&self.capabilities())
-    }
-
     /// Start continuous monitoring with a fixed interval.
     pub fn monitor(&self, interval: Duration) -> Monitor {
         self.monitor_with(MonitorConfig::new(interval))
@@ -631,18 +614,12 @@ mod tests {
     fn discovers_real_system() {
         let engine = HardwareEngine::new();
         let inventory = engine.discover().unwrap();
-        assert_eq!(
-            inventory.schema_version,
-            crate::models::inventory::INVENTORY_SCHEMA
-        );
         assert!(!inventory.system.architecture.is_empty());
         // CPU info is readable in any sane Linux environment.
         assert!(inventory.cpu.logical_threads.unwrap_or(0) >= 1);
         // And a snapshot can be collected right away.
         let snapshot = engine.collect().unwrap();
-        assert_eq!(
-            snapshot.schema_version,
-            crate::models::telemetry::SNAPSHOT_SCHEMA
-        );
+        assert!(snapshot.captured_at.unix_ms > 0);
+        assert!(!snapshot.cpu.cores.is_empty());
     }
 }

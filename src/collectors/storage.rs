@@ -377,7 +377,108 @@ fn nvme_smart_health(ctx: &Ctx, name: &str, smart: &NvmeSmart, dev: &Path) -> Sm
     health
 }
 
-/// Optional `smartctl` fallback for ATA/SATA/USB devices.
+/// Subset of `smartctl -a` text output that the engine understands.
+#[derive(Debug, Default, Clone, PartialEq)]
+struct SmartctlText {
+    health: Option<String>,
+    temperature_c: Option<f64>,
+    power_on_hours: Option<u64>,
+    wear_percent: Option<f64>,
+    media_errors: Option<u64>,
+}
+
+/// First number of a string (`12,345 [632 GB]` -> `12345`).
+fn first_number(s: &str) -> Option<f64> {
+    let token: String = s
+        .trim()
+        .chars()
+        .take_while(|c| c.is_ascii_digit() || *c == ',' || *c == '.')
+        .filter(|c| *c != ',')
+        .collect();
+    token.parse().ok()
+}
+
+/// Parse the relevant lines of `smartctl -a` (ATA, SCSI and NVMe text modes).
+fn parse_smartctl_text(text: &str) -> SmartctlText {
+    let mut out = SmartctlText::default();
+    for line in text.lines() {
+        let l = line.trim();
+        if let Some(rest) = l
+            .strip_prefix("SMART overall-health self-assessment test result:")
+            .or_else(|| l.strip_prefix("SMART Health Status:"))
+        {
+            let v = rest.trim();
+            if !v.is_empty() {
+                out.health = Some(v.to_string());
+            }
+            continue;
+        }
+        if let Some(rest) = l.strip_prefix("Temperature:") {
+            out.temperature_c = out.temperature_c.or_else(|| first_number(rest));
+            continue;
+        }
+        if let Some(rest) = l.strip_prefix("Current Drive Temperature:") {
+            out.temperature_c = out.temperature_c.or_else(|| first_number(rest));
+            continue;
+        }
+        if let Some(rest) = l.strip_prefix("Power On Hours:") {
+            out.power_on_hours = out
+                .power_on_hours
+                .or_else(|| first_number(rest).map(|v| v as u64));
+            continue;
+        }
+        if let Some(rest) = l.strip_prefix("Percentage Used:") {
+            out.wear_percent = out.wear_percent.or_else(|| first_number(rest));
+            continue;
+        }
+        if let Some(rest) = l.strip_prefix("Media and Data Integrity Errors:") {
+            out.media_errors = out
+                .media_errors
+                .or_else(|| first_number(rest).map(|v| v as u64));
+            continue;
+        }
+
+        // ATA attribute table:
+        // ID# ATTRIBUTE_NAME FLAG VALUE WORST THRESH TYPE UPDATED WHEN_FAILED RAW_VALUE
+        let fields: Vec<&str> = l.split_whitespace().collect();
+        let Some(id) = fields.first().and_then(|v| v.parse::<u32>().ok()) else {
+            continue;
+        };
+        if fields.len() < 10 {
+            continue;
+        }
+        let name = fields[1];
+        let normalized = fields[3].parse::<f64>().ok();
+        let raw = fields[9];
+        match id {
+            9 if name.starts_with("Power_On_Hours") => {
+                out.power_on_hours = out.power_on_hours.or_else(|| raw.parse().ok());
+            }
+            190 | 194 if name.starts_with("Temperature") => {
+                out.temperature_c = out.temperature_c.or_else(|| raw.parse().ok());
+            }
+            177 if name.starts_with("Wear_Leveling") => {
+                out.wear_percent = out
+                    .wear_percent
+                    .or_else(|| normalized.map(|v| (100.0 - v).max(0.0)));
+            }
+            231 if name.starts_with("SSD_Life_Left") => {
+                out.wear_percent = out
+                    .wear_percent
+                    .or_else(|| normalized.map(|v| (100.0 - v).max(0.0)));
+            }
+            233 if name.starts_with("Media_Wearout") => {
+                out.wear_percent = out
+                    .wear_percent
+                    .or_else(|| normalized.map(|v| (100.0 - v).max(0.0)));
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+/// Optional `smartctl` fallback for ATA/SATA/USB devices (text output only).
 fn smartctl_health(ctx: &Ctx, name: &str) -> Option<SmartHealth> {
     if !ctx.tools.is_enabled() || !ctx.fs.roots().is_system() {
         return None;
@@ -386,47 +487,34 @@ fn smartctl_health(ctx: &Ctx, name: &str) -> Option<SmartHealth> {
     let dev = format!("/dev/{name}");
     let output = ctx
         .tools
-        .run(crate::exec::Tool::Smartctl, &["-j", "-a", &dev])
+        .run(crate::exec::Tool::Smartctl, &["-a", &dev])
         .ok()?;
-    let value: serde_json::Value = serde_json::from_str(&output).ok()?;
+    let parsed = parse_smartctl_text(&output);
     let source = Source::external(
         tool_path.display().to_string(),
-        format!("smartctl -j -a {dev}"),
+        format!("smartctl -a {dev}"),
     );
-    let passed = value
-        .pointer("/smart_status/passed")
-        .and_then(|v| v.as_bool());
-    let temperature = value
-        .pointer("/temperature/current")
-        .and_then(|v| v.as_f64());
-    let hours = value
-        .pointer("/power_on_time/hours")
-        .and_then(|v| v.as_u64());
-    let nvme = value.get("nvme_smart_health_information_log");
-    let wear = nvme
-        .and_then(|n| n.get("percentage_used"))
-        .and_then(|v| v.as_f64());
-    let media_errors = nvme
-        .and_then(|n| n.get("media_errors"))
-        .and_then(|v| v.as_u64());
     let mut health = SmartHealth::empty();
     health.available = true;
     health.source = source.clone();
-    health.health = match passed {
-        Some(true) => Metric::supported("PASSED".into(), Unit::State, source.clone()),
-        Some(false) => Metric::supported("FAILED".into(), Unit::State, source.clone()),
+    health.health = match parsed.health {
+        Some(v) => Metric::supported(v, Unit::State, source.clone()),
         None => Metric::unsupported(Unit::State, source.clone()),
     };
-    health.temperature = temperature
+    health.temperature = parsed
+        .temperature_c
         .map(|t| Metric::supported(t, Unit::Celsius, source.clone()))
         .unwrap_or_else(|| Metric::unsupported(Unit::Celsius, source.clone()));
-    health.power_on_hours = hours
+    health.power_on_hours = parsed
+        .power_on_hours
         .map(|h| Metric::supported(h, Unit::Count, source.clone()))
         .unwrap_or_else(|| Metric::unsupported(Unit::Count, source.clone()));
-    health.wear = wear
+    health.wear = parsed
+        .wear_percent
         .map(|w| Metric::supported(w, Unit::Percent, source.clone()))
         .unwrap_or_else(|| Metric::unsupported(Unit::Percent, source.clone()));
-    health.media_errors = media_errors
+    health.media_errors = parsed
+        .media_errors
         .map(|m| Metric::supported(m, Unit::Count, source.clone()))
         .unwrap_or_else(|| Metric::unsupported(Unit::Count, source.clone()));
     Some(health)
@@ -619,6 +707,35 @@ mod tests {
         assert_eq!(classify("loop0", None, None), StorageKind::Virtual);
         assert_eq!(classify("sr0", None, None), StorageKind::Optical);
         assert_eq!(classify("sdc", Some(0), Some("scsi")), StorageKind::Ssd);
+    }
+
+    #[test]
+    fn parses_smartctl_ata_text() {
+        let text = "SMART overall-health self-assessment test result: PASSED\n\
+194 Temperature_Celsius 0x0022 066 045 000 Old_age Always - 34\n\
+  9 Power_On_Hours 0x0032 095 095 000 Old_age Always - 4321\n\
+177 Wear_Leveling_Count 0x0013 090 090 005 Pre-fail Always - 120\n";
+        let p = parse_smartctl_text(text);
+        assert_eq!(p.health.as_deref(), Some("PASSED"));
+        assert_eq!(p.temperature_c, Some(34.0));
+        assert_eq!(p.power_on_hours, Some(4321));
+        assert_eq!(p.wear_percent, Some(10.0));
+    }
+
+    #[test]
+    fn parses_smartctl_nvme_text() {
+        let text = "SMART overall-health self-assessment test result: PASSED\n\
+Temperature:                        42 Celsius\n\
+Available Spare:                    100%\n\
+Percentage Used:                    7%\n\
+Power On Hours:                     12,345\n\
+Media and Data Integrity Errors:    2\n";
+        let p = parse_smartctl_text(text);
+        assert_eq!(p.health.as_deref(), Some("PASSED"));
+        assert_eq!(p.temperature_c, Some(42.0));
+        assert_eq!(p.power_on_hours, Some(12345));
+        assert_eq!(p.wear_percent, Some(7.0));
+        assert_eq!(p.media_errors, Some(2));
     }
 
     #[test]

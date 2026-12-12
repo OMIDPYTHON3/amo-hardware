@@ -1,11 +1,9 @@
 //! Power supply, battery and powercap models.
 
 use crate::models::metric::Metric;
-use serde::{Deserialize, Serialize};
 
 /// Kind of power supply.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PowerSupplyKind {
     /// Battery.
     Battery,
@@ -22,7 +20,7 @@ pub enum PowerSupplyKind {
 }
 
 /// Static power supply information.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct PowerSupplyInfo {
     /// Name (`BAT0`, `AC`, ...).
     pub name: String,
@@ -41,7 +39,7 @@ pub struct PowerSupplyInfo {
 }
 
 /// Live power supply readings.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct PowerSupplyReading {
     /// Name.
     pub name: String,
@@ -78,7 +76,7 @@ pub struct PowerSupplyReading {
 }
 
 /// Static powercap domain information.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct PowerCapDomainInfo {
     /// Domain name (`package-0`, `core`, ...).
     pub name: String,
@@ -91,7 +89,7 @@ pub struct PowerCapDomainInfo {
 }
 
 /// Live powercap readings.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct PowerCapReading {
     /// Domain name.
     pub name: String,
@@ -110,7 +108,7 @@ pub struct PowerCapReading {
 }
 
 /// Power inventory.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct PowerInventory {
     /// Power supplies.
     pub supplies: Vec<PowerSupplyInfo>,
@@ -119,7 +117,7 @@ pub struct PowerInventory {
 }
 
 /// Power telemetry.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct PowerTelemetry {
     /// Power supply readings.
     pub supplies: Vec<PowerSupplyReading>,

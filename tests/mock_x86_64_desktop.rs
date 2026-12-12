@@ -611,23 +611,6 @@ fn desktop_telemetry_and_rates() {
 }
 
 #[test]
-fn inventory_json_roundtrip() {
-    let f = build_desktop();
-    let engine = f.engine();
-    let inventory = engine.discover().unwrap();
-    let json = serde_json::to_string(&inventory).unwrap();
-    let back: amo_hardware::models::inventory::Inventory = serde_json::from_str(&json).unwrap();
-    assert_eq!(inventory, back);
-    assert_eq!(back.schema_version, "amo-hardware/inventory/v1");
-
-    let snapshot = engine.collect().unwrap();
-    let json = serde_json::to_string(&snapshot).unwrap();
-    let back: amo_hardware::models::telemetry::Snapshot = serde_json::from_str(&json).unwrap();
-    assert_eq!(snapshot, back);
-    assert_eq!(back.schema_version, "amo-hardware/snapshot/v1");
-}
-
-#[test]
 fn discovery_is_read_only() {
     let f = build_desktop();
     // Make one file root-only so the elevated policy is exercised too.

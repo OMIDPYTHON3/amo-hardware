@@ -1,13 +1,18 @@
 # API
 
-The crate exports a small stable surface. Everything is documented on
-[docs.rs](https://docs.rs/amo-hardware) via rustdoc.
+`amo-hardware` exposes hardware data exclusively as native Rust types
+(structs, enums, traits). There is no serialization layer, no text format and no
+configuration file format: applications consume the structures directly, move
+them between threads, store them in their own databases or render them however
+they like.
+
+The full reference is on [docs.rs](https://docs.rs/amo-hardware) via rustdoc.
 
 ## Stability tiers
 
 | Tier | Items | Guarantee |
 |---|---|---|
-| **Stable** | `HardwareEngine`, builder, `Monitor`, `AccessPolicy`, `ExternalTools`, `models::*`, `Metric`, `plugins::*`, `serialization::*`, `Capabilities`, `Error` | Semver-protected public API |
+| **Stable** | `HardwareEngine`, builder, `Monitor`, `AccessPolicy`, `ExternalTools`, `models::*`, `Metric`, `plugins::*`, `Capabilities`, `Error` | Semver-protected public API |
 | **Advanced** | `collectors::*`, `gpu::*`, `backends::*`, `smbios`, `edid`, `devicetree`, `vendor::*`, `fs::ReadOnlyRoot`, `nvme` | Public for extension and testing; may change between minor releases |
 
 ## Engine
@@ -45,7 +50,6 @@ fn main() -> amo_hardware::Result<()> {
 | `collect_network()` | `Vec<NetworkTelemetry>` | |
 | `collect_power()` | `PowerTelemetry` | |
 | `collect_gpus()` | `Vec<GpuTelemetry>` | |
-| `inventory_json()` / `snapshot_json()` / `capabilities_json()` | `Result<String>` | JSON helpers |
 | `monitor(interval)` / `monitor_with(config)` | `Monitor` | Continuous collection |
 | `register_plugin(Arc<dyn HardwarePlugin>)` | `()` | Runtime plugin registration |
 | `plugin_names()` | `Vec<String>` | Registered plugins |
@@ -56,16 +60,16 @@ fn main() -> amo_hardware::Result<()> {
 ```rust
 use amo_hardware::HardwareEngine;
 use amo_hardware::access::AccessPolicy;
+use amo_hardware::collectors::network::NetworkProbeConfig;
 use amo_hardware::exec::ExternalTools;
 use amo_hardware::fs::FsRoots;
-use amo_hardware::collectors::network::NetworkProbeConfig;
 
 let engine = HardwareEngine::builder()
     .access_policy(AccessPolicy::elevated_read_only())
     .external_tools(ExternalTools::enabled())
     .network_probe(Some(NetworkProbeConfig::new("1.1.1.1", 443)))
-    .inventory_ttl(None)                     // cache until invalidated
-    .roots(FsRoots::system())                // or a mock tree in tests
+    .inventory_ttl(None)          // cache until invalidated
+    .roots(FsRoots::system())     // or a mock tree in tests
     .build();
 ```
 
@@ -84,7 +88,7 @@ let engine = HardwareEngine::builder()
 ```rust
 use amo_hardware::access::AccessPolicy;
 
-let normal = AccessPolicy::normal();             // default
+let normal = AccessPolicy::normal();              // default
 let elevated = AccessPolicy::elevated_read_only() // read root-only files
     .with_external_commands(true)                // allow-listed tools only
     .with_network_probe(true)                    // TCP probe only
@@ -112,77 +116,106 @@ drop(monitor); // stops and joins the worker thread
 
 ## Metric model
 
+Every measurement is a `Metric<T>`:
+
 ```rust
 use amo_hardware::models::metric::{Availability, Metric, Source, Unit};
 
-let m: Metric<f64> = Metric::supported(42.0, Unit::Celsius, Source::sysfs("/sys/class/hwmon/hwmon0/temp1_input"));
+let m: Metric<f64> = Metric::supported(
+    42.0,
+    Unit::Celsius,
+    Source::sysfs("/sys/class/hwmon/hwmon0/temp1_input"),
+);
 assert_eq!(m.availability, Availability::Supported);
+assert_eq!(m.value, Some(42.0));
 
-let denied: Metric<f64> = Metric::permission_denied(Unit::Celsius, Source::sysfs("/sys/class/hwmon/hwmon0/temp1_input"));
-assert_eq!(denied.value, None);   // never 0
+let denied: Metric<f64> = Metric::permission_denied(
+    Unit::Celsius,
+    Source::sysfs("/sys/class/hwmon/hwmon0/temp1_input"),
+);
+assert_eq!(denied.value, None); // never 0
+```
+
+```rust
+pub struct Metric<T> {
+    pub value: Option<T>,
+    pub unit: Unit,
+    pub source: Source,
+    pub timestamp: Option<Timestamp>,
+    pub availability: Availability,
+    pub permission: Permission,
+    pub measurement: MeasurementType,
+    pub error: Option<String>,
+}
 ```
 
 | Availability | Meaning |
 |---|---|
-| `supported` | Value present |
-| `unsupported` | Hardware/driver does not expose it |
-| `unavailable` | Interface exists but no value right now |
-| `permission_denied` | Needs privileges the process lacks |
-| `temporarily_unavailable` | Busy / hot-unplug / retryable |
-| `hardware_not_detected` | No matching device |
-| `error` | Backend error (message in `error`) |
+| `Supported` | Value present |
+| `Unsupported` | Hardware/driver does not expose it |
+| `Unavailable` | Interface exists but no value right now |
+| `PermissionDenied` | Needs privileges the process lacks |
+| `TemporarilyUnavailable` | Busy / hot-unplug / retryable |
+| `HardwareNotDetected` | No matching device |
+| `Error` | Backend error (message in `error`) |
 
-Units: `none`, `percent`, `bytes`, `bytes_per_second`, `megabits_per_second`,
-`hertz`, `megahertz`, `watts`, `volts`, `amperes`, `celsius`, `rpm`, `seconds`,
-`milliseconds`, `joules`, `watt_hours`, `ampere_hours`, `count`, `ratio`,
-`decibel_milliwatt`, `state`.
+Units: `None`, `Percent`, `Bytes`, `BytesPerSecond`, `MegabitsPerSecond`,
+`Hertz`, `Megahertz`, `Watts`, `Volts`, `Amperes`, `Celsius`, `Rpm`, `Seconds`,
+`Milliseconds`, `Joules`, `WattHours`, `AmpereHours`, `Count`, `Ratio`,
+`DecibelMilliwatt`, `State`.
 
-Measurement types: `gauge`, `counter`, `total`, `state`, `static`, `rate`,
-`latency`.
+Measurement types: `Gauge`, `Counter`, `Total`, `State`, `Static`, `Rate`,
+`Latency`.
+
+Pattern matching on availability is the intended way to handle missing data:
+
+```rust
+use amo_hardware::models::metric::{Availability, Metric};
+
+fn describe(usage: &Metric<f64>) {
+    match usage.availability {
+        Availability::Supported => println!("{:?} %", usage.value),
+        Availability::PermissionDenied => println!("needs elevated read access"),
+        other => println!("not available: {other:?}"),
+    }
+}
+```
 
 ## Documents
 
-`Inventory` and `Snapshot` are plain serde types; every category is also
-serializable on its own.
+`Inventory` (static) and `Snapshot` (live) are plain Rust structs and are kept
+strictly separate. Every category is a public field and is also usable on its
+own (`inventory.cpu`, `snapshot.memory`, `inventory.sensors.hwmon`, ...).
 
 ```rust
 use amo_hardware::HardwareEngine;
 
 let engine = HardwareEngine::new();
 let inventory = engine.discover().unwrap();
-let cpu_json = serde_json::to_string(&inventory.cpu).unwrap();
-let inventory_json = serde_json::to_string(&inventory).unwrap();
+let cpu = &inventory.cpu;             // &CpuInventory
+let dimms = &inventory.memory.modules; // &Vec<MemoryModule>
+println!("{} cpus, {} dimms", inventory.cpu.cores.len(), dimms.len());
 ```
 
-Schema versions are embedded in the documents:
+### `Inventory` fields
 
-- `amo-hardware/inventory/v1`
-- `amo-hardware/snapshot/v1`
+`generated_at: Timestamp`, `system: SystemInfo`, `cpu: CpuInventory`,
+`gpus: Vec<GpuDevice>`, `memory: MemoryInventory`,
+`storage: StorageInventory`, `network: NetworkInventory`,
+`motherboard: MotherboardInventory`, `sensors: SensorInventory`,
+`power: PowerInventory`, `capabilities: Capabilities`,
+`plugins: Vec<PluginRecord>`, `errors: Vec<BackendError>`.
 
-Top-level inventory keys: `schema_version`, `generated_at`, `system`, `cpu`,
-`gpus`, `memory`, `storage`, `network`, `motherboard`, `sensors`, `power`,
-`capabilities`, `plugins` (optional), `errors` (optional).
+### `Snapshot` fields
 
-Top-level snapshot keys: `schema_version`, `captured_at`, `system`, `cpu`,
-`gpus`, `memory`, `storage`, `network`, `sensors`, `power`, `plugins`
-(optional), `errors` (optional).
+`captured_at: Timestamp`, `system: SystemTelemetry`, `cpu: CpuTelemetry`,
+`gpus: Vec<GpuTelemetry>`, `memory: MemoryTelemetry`,
+`storage: Vec<StorageTelemetry>`, `network: Vec<NetworkTelemetry>`,
+`sensors: Vec<SensorReading>`, `power: PowerTelemetry`,
+`plugins: Vec<PluginRecord>`, `errors: Vec<BackendError>`.
 
-A metric serializes as:
-
-```json
-{
-  "value": 42.0,
-  "unit": "celsius",
-  "source": { "kind": "sysfs", "path": "/sys/class/hwmon/hwmon0/temp1_input" },
-  "timestamp": "2026-12-11T12:00:00.000Z",
-  "availability": "supported",
-  "permission": "none",
-  "measurement": "gauge"
-}
-```
-
-`timestamp` and `error` are omitted when absent; `value` is present but `null`
-when no value could be read.
+All types implement `Debug`, `Clone` and `PartialEq` where meaningful, so they
+can be logged, cloned into caches or compared in tests without any conversion.
 
 ## Plugins
 
@@ -214,7 +247,7 @@ timestamp. Plugin failures are isolated and recorded in `inventory.errors` /
 use amo_hardware::exec::{ExternalTools, Tool};
 
 let tools = ExternalTools::enabled().with_timeout(std::time::Duration::from_secs(3));
-// Arguments are validated against a per-tool allow-list; this call would be denied:
+// Arguments are validated against a per-tool allow-list; this call is denied:
 let denied = tools.run(Tool::Lspci, &["-nn; reboot"]);
 assert!(denied.is_err());
 ```
@@ -223,17 +256,9 @@ Tools: `lspci`, `iw`, `smartctl`, `nvme`, `ethtool`, `vcgencmd`. Only absolute
 binaries from fixed candidate paths are executed, with `env_clear()`, no shell,
 a timeout and an output cap.
 
-## Serialization helpers
+## Device access
 
-```rust
-use amo_hardware::serialization::{to_json_pretty, from_json, SCHEMA_VERSION};
-
-let value = serde_json::json!({"a": 1});
-let text = to_json_pretty(&value).unwrap();
-let back: serde_json::Value = from_json(&text).unwrap();
-assert_eq!(value, back);
-assert_eq!(SCHEMA_VERSION, "amo-hardware/v1");
-```
-
-`ErrorDocument::new(&error)` produces a machine-readable error payload with
-`schema_version`, `kind` and `message`.
+`models::gpu::{GpuDevice, GpuTelemetry}`, `models::storage::StorageDevice` and
+the sensor types are ordinary structs. `Metric<T>` values for byte counts are
+`u64` bytes, temperatures are `f64` Celsius, frequencies `u64` MHz, and so on –
+raw values in SI units with no formatting applied.

@@ -3,15 +3,13 @@
 //! The policy only ever governs *reads*. There is no configuration that
 //! enables writes, because the read-only filesystem layer has no write API.
 
-use serde::{Deserialize, Serialize};
-
 /// Read access policy for a scan.
 ///
 /// The default policy is "normal user mode": world-readable kernel interfaces
 /// only, no external commands, no network probes. An application may opt into
 /// elevated read-only access, but the engine never escalates privileges by
 /// itself (no `setuid`, no `sudo`, no capability changes).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AccessPolicy {
     /// Allow reading root-only files (when the OS permits it). When false,
     /// files without a world-read bit are reported as `permission_denied`
